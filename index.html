@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Virtual Piano Keyboard Studio</title>
+    <!-- Tailwind CSS for clean responsive layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            transition: background 0.4s ease, color 0.3s ease;
+        }
+
+        /* ================= THEME DEFINITIONS ================= */
+        body.theme-3d {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            color: #f8fafc;
+        }
+        body.theme-red {
+            background: linear-gradient(135deg, #450a0a 0%, #7f1d1d 50%, #450a0a 100%);
+            color: #fef2f2;
+        }
+        body.theme-blue {
+            background: linear-gradient(135deg, #082f49 0%, #0369a1 50%, #0c4a6e 100%);
+            color: #f0f9ff;
+        }
+        body.theme-yellow {
+            background: linear-gradient(135deg, #422006 0%, #a16207 50%, #713f12 100%);
+            color: #fefce8;
+        }
+        body.theme-green {
+            background: linear-gradient(135deg, #052e16 0%, #15803d 50%, #14532d 100%);
+            color: #f0fdf4;
+        }
+        body.theme-orange {
+            background: linear-gradient(135deg, #431407 0%, #c2410c 50%, #7c2d12 100%);
+            color: #fff7ed;
+        }
+        body.theme-glitter {
+            background: linear-gradient(125deg, #2e1065, #be185d, #4c1d95, #0e7490, #831843);
+            background-size: 400% 400%;
+            animation: glitterBg 10s ease infinite;
+            color: #ffffff;
+        }
+
+        @keyframes glitterBg {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Glitter sparkles overlay */
+        .glitter-overlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            overflow: hidden;
+        }
+        body.theme-glitter .glitter-overlay {
+            opacity: 1;
+        }
+        .sparkle {
+            position: absolute;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff 0%, rgba(255,255,255,0) 70%);
+            animation: twinkle 2.5s infinite ease-in-out;
+        }
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.1; transform: scale(0.5); }
+            50% { opacity: 1; transform: scale(1.6); }
+        }
+
+        /* Glass control panel */
+        .panel {
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+        }
+
+        /* ================= PIANO KEYBOARD STYLES ================= */
+        .piano-bed {
+            position: relative;
+            width: 100%;
+            min-height: 290px;
+            height: 44vh;
+            max-height: 420px;
+            display: flex;
+            background: #0a0a0c;
+            padding: 12px 12px 16px 12px;
+            border-radius: 18px;
+            box-shadow: inset 0 8px 20px rgba(0, 0, 0, 0.9), 0 18px 36px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        body.theme-red .piano-bed { background: #3b0808; border: 2px solid #ef4444; }
+        body.theme-blue .piano-bed { background: #082438; border: 2px solid #38bdf8; }
+        body.theme-yellow .piano-bed { background: #362205; border: 2px solid #facc15; }
+        body.theme-green .piano-bed { background: #052e16; border: 2px solid #4ade80; }
+        body.theme-orange .piano-bed { background: #3b1306; border: 2px solid #fb923c; }
+        body.theme-glitter .piano-bed {
+            background: linear-gradient(90deg, #4a044e, #172554, #4c0519);
+            border: 2px solid #f472b6;
+            box-shadow: 0 0 25px rgba(244, 114, 182, 0.5), inset 0 6px 16px rgba(0,0,0,0.8);
+        }
+
+        .white-key {
+            position: relative;
+            flex: 1 1 0;
+            height: 100%;
+            background: linear-gradient(180deg, #ffffff 0%, #f3f4f6 88%, #d1d5db 100%);
+            border: 1px solid #9ca3af;
+            border-radius: 0 0 10px 10px;
+            margin: 0 1.5px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 14px;
+            transition: transform 0.06s ease, box-shadow 0.06s ease, background 0.1s ease;
+            box-shadow: 0 6px 0 #9ca3af, 0 8px 10px rgba(0,0,0,0.35);
+            z-index: 1;
+        }
+
+        /* Theme specific white key accents */
+        body.theme-3d .white-key {
+            box-shadow: 0 8px 0 #94a3b8, inset 0 2px 3px #fff, 0 12px 16px rgba(0,0,0,0.45);
+        }
+        body.theme-red .white-key {
+            background: linear-gradient(180deg, #fff5f5 0%, #fee2e2 92%, #fca5a5 100%);
+            box-shadow: 0 6px 0 #dc2626;
+        }
+        body.theme-blue .white-key {
+            background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 92%, #7dd3fc 100%);
+            box-shadow: 0 6px 0 #0284c7;
+        }
+        body.theme-yellow .white-key {
+            background: linear-gradient(180deg, #fefce8 0%, #fef08a 92%, #fde047 100%);
+            box-shadow: 0 6px 0 #ca8a04;
+        }
+        body.theme-green .white-key {
+            background: linear-gradient(180deg, #f0fdf4 0%, #dcfce7 92%, #86efac 100%);
+            box-shadow: 0 6px 0 #16a34a;
+        }
+        body.theme-orange .white-key {
+            background: linear-gradient(180deg, #fff7ed 0%, #ffedd5 92%, #fdba74 100%);
+            box-shadow: 0 6px 0 #ea580c;
+        }
+        body.theme-glitter .white-key {
+            background: linear-gradient(180deg, #ffffff 0%, #fdf2f8 65%, #e0f2fe 100%);
+            box-shadow: 0 6px 0 #db2777, 0 0 12px rgba(244, 114, 182, 0.35);
+        }
+
+        .white-key:active, .white-key.active {
+            transform: translateY(5px);
+            box-shadow: 0 2px 0 #6b7280, inset 0 4px 10px rgba(0,0,0,0.2) !important;
+            filter: brightness(0.95);
+        }
+
+        .white-key-label {
+            font-weight: 800;
+            font-size: clamp(0.65rem, 1.3vw, 1.05rem);
+            text-align: center;
+            line-height: 1.15;
+            pointer-events: none;
+            text-shadow: 0 1px 0 rgba(255,255,255,0.65);
+        }
+
+        .white-key-sub {
+            font-size: clamp(0.5rem, 0.8vw, 0.7rem);
+            font-weight: 600;
+            opacity: 0.78;
+            pointer-events: none;
+        }
+
+        /* Black Keys positioned absolutely over white key seams */
+        .black-key {
+            position: absolute;
+            top: 12px;
+            height: 58%;
+            background: linear-gradient(180deg, #374151 0%, #111827 75%, #000000 100%);
+            border: 1px solid #000;
+            border-radius: 0 0 8px 8px;
+            z-index: 10;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding-bottom: 10px;
+            box-shadow: 0 6px 0 #000, 0 10px 14px rgba(0,0,0,0.65), inset 0 2px 3px rgba(255,255,255,0.25);
+            transition: transform 0.06s ease, box-shadow 0.06s ease;
+        }
+
+        body.theme-glitter .black-key {
+            background: linear-gradient(180deg, #4c1d95 0%, #1e1b4b 80%, #09090b 100%);
+            box-shadow: 0 6px 0 #000, 0 0 10px rgba(192, 132, 252, 0.5);
+        }
+
+        .black-key:active, .black-key.active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #000, inset 0 3px 8px rgba(0,0,0,0.8);
+            background: linear-gradient(180deg, #1f2937 0%, #030712 100%);
+        }
+
+        /* Light gray labels strictly required for black keys */
+        .black-key-label {
+            color: #d1d5db;
+            font-weight: 700;
+            font-size: clamp(0.45rem, 0.78vw, 0.68rem);
+            text-align: center;
+            line-height: 1.1;
+            pointer-events: none;
+            padding: 0 2px;
+        }
+
+        /* Nav buttons */
+        .nav-btn {
+            transition: transform 0.1s ease, background 0.15s ease;
+        }
+        .nav-btn:active {
+            transform: scale(0.95);
+        }
+        .nav-btn:disabled {
+            opacity: 0.35;
+            cursor: not-allowed;
+        }
+
+        /* Subtle metronome pulse dot */
+        .metro-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #64748b;
+            transition: background 0.08s, box-shadow 0.08s;
+        }
+        .metro-dot.beat {
+            background: #38bdf8;
+            box-shadow: 0 0 12px #38bdf8;
+        }
+
+        /* Recording pulsing indicator */
+        @keyframes recPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.45; transform: scale(0.96); }
+        }
+        .rec-indicator {
+            animation: recPulse 1s infinite ease-in-out;
+        }
+
+        /* Mini Keyboard (Key-to-Text Converter) */
+        .mini-kb {
+            position: relative;
+            display: flex;
+            height: 68px;
+            background: #0a0a0c;
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            user-select: none;
+            overflow: hidden;
+        }
+        .mini-white {
+            position: relative;
+            flex: 1 1 0;
+            height: 100%;
+            background: linear-gradient(180deg, #ffffff 0%, #e5e7eb 100%);
+            border: 1px solid #9ca3af;
+            border-radius: 0 0 5px 5px;
+            margin: 0 1px;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 4px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #111827;
+            transition: transform 0.05s, background 0.08s;
+        }
+        .mini-white:active, .mini-white.active {
+            background: #bae6fd;
+            transform: translateY(2px);
+        }
+        .mini-black {
+            position: absolute;
+            top: 4px;
+            height: 58%;
+            background: linear-gradient(180deg, #374151 0%, #09090b 100%);
+            border: 1px solid #000;
+            border-radius: 0 0 4px 4px;
+            z-index: 5;
+            cursor: pointer;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 3px;
+            font-size: 7.5px;
+            font-weight: 700;
+            color: #d1d5db;
+            transition: transform 0.05s;
+        }
+        .mini-black:active, .mini-black.active {
+            transform: translateY(2px);
+            background: #1e293b;
+        }
+    </style>
+</head>
+<body class="theme-3d flex flex-col items-center justify-start p-3 sm:p-5">
+
+    <!-- Animated Glitter Particles Container -->
+    <div id="glitterOverlay" class="glitter-overlay"></div>
+
+    <!-- Main App Wrapper -->
+    <div class="relative z-10 w-full max-w-7xl flex flex-col gap-4">
+
+        <!-- Header -->
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight flex items-center gap-2">
+                    <span>🎹</span> Virtual Piano Keyboard Studio
+                </h1>
+                <p class="text-xs sm:text-sm opacity-80">
+                    Real-time Web Audio synthesizer • Dual notation • Transpose &amp; pitch-colored labels
+                </p>
+            </div>
+            <!-- Live Note Display Pill -->
+            <div class="flex items-center gap-3 panel px-4 py-2 rounded-full self-start sm:self-auto">
+                <div class="text-xs uppercase tracking-wider opacity-70 font-semibold">Now Playing</div>
+                <div id="nowPlaying" class="text-base sm:text-lg font-extrabold text-sky-300 min-w-[70px] text-center">—</div>
+                <div id="metroDot" class="metro-dot" title="Metronome Beat"></div>
+            </div>
+        </header>
+
+        <!-- Control Panel -->
+        <section class="panel rounded-2xl p-4 flex flex-col gap-4">
+            <!-- Row 1: Core Settings -->
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                <!-- Notation Variant -->
+                <label class="flex flex-col gap-1 text-xs font-semibold">
+                    <span class="opacity-80">Key Notation</span>
+                    <select id="notationSelect" class="bg-slate-900/90 border border-slate-600 rounded-lg px-2.5 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <option value="standard">Standard (A, B, C, D, E, F, G)</option>
+                        <option value="qwerty">Custom (Q, W, E, R, T, Y, U)</option>
+                    </select>
+                </label>
+
+                <!-- Instrument / Sound -->
+                <label class="flex flex-col gap-1 text-xs font-semibold">
+                    <span class="opacity-80">Instrument / Sound</span>
+                    <select id="instrumentSelect" class="bg-slate-900/90 border border-slate-600 rounded-lg px-2.5 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <option value="piano">🎹 Piano (Default)</option>
+                        <option value="guitar">🎸 Guitar</option>
+                        <option value="drums">🥁 Drums</option>
+                        <option value="harmonium">🪗 Harmonium</option>
+                        <option value="asteroids">☄️ Space Asteroids</option>
+                        <option value="laser">⚡ LaserLight</option>
+                    </select>
+                </label>
+
+                <!-- Visual Theme -->
+                <label class="flex flex-col gap-1 text-xs font-semibold">
+                    <span class="opacity-80">Look Theme</span>
+                    <select id="themeSelect" class="bg-slate-900/90 border border-slate-600 rounded-lg px-2.5 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <option value="3d">🧊 3D Classic</option>
+                        <option value="red">🔴 Red</option>
+                        <option value="blue">🔵 Blue</option>
+                        <option value="yellow">🟡 Yellow</option>
+                        <option value="green">🟢 Green</option>
+                        <option value="orange">🟠 Orange</option>
+                        <option value="glitter">✨ Glitter</option>
+                    </select>
+                </label>
+
+                <!-- Default Octave for Typing/Combos -->
+                <label class="flex flex-col gap-1 text-xs font-semibold">
+                    <span class="opacity-80">Default Octave (<span id="octaveDisplay">+5</span>)</span>
+                    <input id="defaultOctave" type="range" min="-2" max="9" value="5" step="1" class="accent-sky-400 mt-2 cursor-pointer">
+                </label>
+
+                <!-- Transpose -->
+                <label class="flex flex-col gap-1 text-xs font-semibold">
+                    <span class="opacity-80">Transpose (<span id="transposeDisplay">0 Auto</span>)</span>
+                    <div class="flex items-center gap-1.5">
+                        <input id="transposeRange" type="range" min="-12" max="12" value="0" step="1" class="accent-emerald-400 flex-1 cursor-pointer">
+                        <button id="transposeReset" class="text-[10px] px-1.5 py-1 rounded bg-slate-700 hover:bg-slate-600" title="Reset to 0 (Auto)">0</button>
+                    </div>
+                </label>
+
+                <!-- Tempo & Metronome -->
+                <label class="flex flex-col gap-1 text-xs font-semibold">
+                    <span class="opacity-80">Tempo (<span id="tempoDisplay">120 BPM</span>)</span>
+                    <div class="flex items-center gap-1.5">
+                        <input id="tempoRange" type="range" min="40" max="240" value="120" step="1" class="accent-amber-400 flex-1 cursor-pointer">
+                        <button id="metroToggle" class="text-[11px] px-2 py-1 rounded bg-slate-700 hover:bg-slate-600 whitespace-nowrap" title="Toggle Metronome">Beat</button>
+                    </div>
+                </label>
+            </div>
+
+            <!-- Row 2: Combination Player & Visible Keys Navigation -->
+            <div class="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between pt-2 border-t border-white/10">
+                <!-- Combo Command Input -->
+                <div class="flex flex-1 flex-col sm:flex-row gap-2">
+                    <input id="comboInput" type="text" placeholder="Type combo: E+6, G+6, C+6, D+6, E+6 (Enter to play)"
+                           class="flex-1 bg-slate-900/90 border border-slate-600 rounded-xl px-3.5 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400">
+                    <div class="flex gap-2">
+                        <button id="playComboBtn" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shadow transition active:scale-95">
+                            ▶ Play Combo
+                        </button>
+                        <button id="stopComboBtn" class="px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-semibold text-sm transition active:scale-95">
+                            ■ Stop
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Navigation & Expand/Shrink Controls -->
+                <div class="flex flex-wrap items-center justify-center sm:justify-end gap-2">
+                    <div class="flex items-center bg-slate-900/80 border border-slate-600 rounded-xl p-1 gap-1">
+                        <button id="shrinkBtn" class="nav-btn px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-sm" title="Shrink visible keys">−</button>
+                        <span id="visibleCountLabel" class="px-2 text-xs font-bold min-w-[68px] text-center">7 Keys</span>
+                        <button id="expandBtn" class="nav-btn px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-sm" title="Expand visible keys">+</button>
+                    </div>
+
+                    <div class="flex items-center bg-slate-900/80 border border-slate-600 rounded-xl p-1 gap-1">
+                        <button id="superLeftBtn" class="nav-btn px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-sm" title="Super-Left (Lowest Octave)">«</button>
+                        <button id="leftBtn" class="nav-btn px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-sm" title="Shift Left 1 Key">‹</button>
+                        <button id="rightBtn" class="nav-btn px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-bold text-sm" title="Shift Right 1 Key">›</button>
+                        <button id="superRightBtn" class="nav-btn px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 font-bold text-sm" title="Super-Right (Highest Octave)">»</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Row 3: Record/Stop Song, Note Gap Slider & Mini Keyboard (Key-to-Text Converter) -->
+            <div class="flex flex-col xl:flex-row gap-3 pt-2 border-t border-white/10 items-stretch xl:items-center">
+                <!-- Record Controls -->
+                <div class="flex flex-wrap items-center gap-2 bg-slate-900/60 border border-white/10 rounded-xl p-2">
+                    <button id="recordBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center gap-1.5 transition active:scale-95">
+                        <span class="w-2.5 h-2.5 rounded-full bg-white inline-block"></span> Record
+                    </button>
+                    <button id="stopRecordBtn" disabled class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 disabled:opacity-40 text-white font-semibold text-xs transition active:scale-95">
+                        ■ Stop Rec
+                    </button>
+                    <button id="playRecordBtn" disabled class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-xs transition active:scale-95">
+                        ▶ Play Rec
+                    </button>
+                    <span id="recBadge" class="hidden rec-indicator text-xs font-bold text-rose-400 flex items-center gap-1 pl-1">
+                        ● Recording...
+                    </span>
+                </div>
+
+                <!-- Easy Mode Toggle Switch -->
+                <div class="flex items-center justify-between gap-2.5 bg-slate-900/60 border border-white/10 rounded-xl px-3 py-2 min-w-[155px]">
+                    <div class="flex flex-col">
+                        <span class="text-xs font-bold text-white leading-tight">Easy Mode</span>
+                        <span id="easyModeStatus" class="text-[10px] font-semibold text-slate-400">Off</span>
+                    </div>
+                    <button id="easyModeToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle Easy Mode"
+                            class="relative inline-flex h-6 w-11 items-center rounded-full bg-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-400">
+                        <span id="easyModeKnob" class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform translate-x-1"></span>
+                    </button>
+                </div>
+
+                <!-- Note Gap Slider -->
+                <div class="flex flex-col gap-1 bg-slate-900/60 border border-white/10 rounded-xl px-3 py-2 min-w-[185px]">
+                    <div class="flex items-center justify-between text-[11px] font-semibold">
+                        <span class="opacity-80">Note Gap</span>
+                        <span id="noteGapDisplay" class="text-sky-300 font-bold">350 ms</span>
+                    </div>
+                    <input id="noteGapRange" type="range" min="50" max="1200" value="350" step="25" class="accent-sky-400 w-full cursor-pointer">
+                </div>
+
+                <!-- Mini Keyboard (Key-to-Text Converter) -->
+                <div class="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-slate-900/60 border border-white/10 rounded-xl p-2">
+                    <div class="flex items-center gap-1.5 justify-between sm:justify-start">
+                        <span class="text-[11px] font-bold opacity-80 whitespace-nowrap">Mini KB</span>
+                        <div class="flex items-center bg-slate-800 rounded-lg border border-slate-600">
+                            <button id="miniOctDown" class="px-2 py-0.5 text-xs font-bold hover:bg-slate-700 rounded-l-lg" title="Lower Mini KB Octave">−</button>
+                            <span id="miniOctLabel" class="px-2 text-xs font-bold text-sky-300">5</span>
+                            <button id="miniOctUp" class="px-2 py-0.5 text-xs font-bold hover:bg-slate-700 rounded-r-lg" title="Higher Mini KB Octave">+</button>
+                        </div>
+                    </div>
+                    <div id="miniKeyboard" class="mini-kb flex-1 min-w-[200px]"></div>
+                    <div class="flex sm:flex-col gap-1.5">
+                        <button id="comboBackspaceBtn" class="px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-[11px] font-bold transition active:scale-95" title="Remove last note">⌫ Back</button>
+                        <button id="comboClearBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-700 text-[11px] font-bold transition active:scale-95" title="Clear combo box">Clear</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feedback Message -->
+            <div id="statusMsg" class="text-xs text-amber-300 min-h-[16px]"></div>
+        </section>
+
+        <!-- Piano Container -->
+        <section class="w-full">
+            <div id="pianoBed" class="piano-bed">
+                <!-- Keys rendered dynamically via JS -->
+            </div>
+            <!-- Pitch Color Legend -->
+            <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs opacity-85 px-1">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-sm inline-block" style="background: linear-gradient(90deg, #000000, #8b0000);"></span>
+                        Low (C-2 to C2)
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-sm inline-block" style="background: linear-gradient(90deg, #ff7b00, #0066ff);"></span>
+                        Mid (D2 to C6)
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-sm inline-block" style="background: linear-gradient(90deg, #7dd3fc, #f9a8d4);"></span>
+                        High (D6 to C9)
+                    </span>
+                    <span class="flex items-center gap-1.5">
+                        <span class="w-3 h-3 rounded-sm inline-block bg-gray-300 border border-gray-500"></span>
+                        Black Keys (Light Gray Dual Labels)
+                    </span>
+                </div>
+                <div class="text-[11px] opacity-75">
+                    Tip: Press computer keys <span id="hintKeys" class="font-bold">A–G</span> to play at default octave
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        /* =========================================================
+           AUDIO ENGINE (Web Audio API Synthesizer)
+           ========================================================= */
+        let audioCtx = null;
+        function ensureAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function midiToFreq(midi) {
+            return 440 * Math.pow(2, (midi - 69) / 12);
+        }
+
+        function createNoiseBuffer(ctx) {
+            const bufferSize = ctx.sampleRate * 0.4;
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = Math.random() * 2 - 1;
+            }
+            return buffer;
+        }
+
+        function playSound(midi, durationSec = 0.75) {
+            const ctx = ensureAudio();
+            const now = ctx.currentTime;
+            const freq = midiToFreq(midi);
+            const inst = state.instrument;
+
+            if (inst === 'piano') {
+                const master = ctx.createGain();
+                master.gain.setValueAtTime(0.001, now);
+                master.gain.linearRampToValueAtTime(0.35, now + 0.015);
+                master.gain.exponentialRampToValueAtTime(0.001, now + durationSec + 0.45);
+                master.connect(ctx.destination);
+
+                const osc1 = ctx.createOscillator();
+                osc1.type = 'triangle';
+                osc1.frequency.setValueAtTime(freq, now);
+
+                const osc2 = ctx.createOscillator();
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(freq * 2, now);
+                const g2 = ctx.createGain();
+                g2.gain.setValueAtTime(0.28, now);
+                g2.gain.exponentialRampToValueAtTime(0.001, now + durationSec * 0.5);
+
+                osc1.connect(master);
+                osc2.connect(g2);
+                g2.connect(master);
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + durationSec + 0.5);
+                osc2.stop(now + durationSec + 0.5);
+            } else if (inst === 'guitar') {
+                // Plucked string simulation with low-pass filter sweep
+                const osc = ctx.createOscillator();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(freq, now);
+
+                const osc2 = ctx.createOscillator();
+                osc2.type = 'triangle';
+                osc2.frequency.setValueAtTime(freq, now);
+
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(Math.min(freq * 8, 9000), now);
+                filter.frequency.exponentialRampToValueAtTime(Math.max(freq * 1.4, 220), now + 0.45);
+
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.32, now + 0.008);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+
+                osc.connect(filter);
+                osc2.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc2.start(now);
+                osc.stop(now + 0.95);
+                osc2.stop(now + 0.95);
+            } else if (inst === 'drums') {
+                // Map pitch classes to kick / snare / tom / hi-hat
+                const mod = ((midi % 12) + 12) % 12;
+                if (mod === 0 || mod === 1) {
+                    // Kick
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+                    g.gain.setValueAtTime(0.7, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.connect(g);
+                    g.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.36);
+                } else if (mod === 2 || mod === 3 || mod === 4) {
+                    // Snare
+                    const noise = ctx.createBufferSource();
+                    noise.buffer = createNoiseBuffer(ctx);
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'highpass';
+                    filter.frequency.setValueAtTime(900, now);
+                    const g = ctx.createGain();
+                    g.gain.setValueAtTime(0.45, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    noise.connect(filter);
+                    filter.connect(g);
+                    g.connect(ctx.destination);
+                    noise.start(now);
+                    noise.stop(now + 0.22);
+                } else if (mod === 5 || mod === 6 || mod === 7 || mod === 8) {
+                    // Tom
+                    const base = 100 + (mod * 18);
+                    const osc = ctx.createOscillator();
+                    const g = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(base * 1.8, now);
+                    osc.frequency.exponentialRampToValueAtTime(base * 0.7, now + 0.18);
+                    g.gain.setValueAtTime(0.5, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.connect(g);
+                    g.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } else {
+                    // Hi-hat / Cymbal
+                    const noise = ctx.createBufferSource();
+                    noise.buffer = createNoiseBuffer(ctx);
+                    const filter = ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.setValueAtTime(6500, now);
+                    const g = ctx.createGain();
+                    g.gain.setValueAtTime(0.32, now);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+                    noise.connect(filter);
+                    filter.connect(g);
+                    g.connect(ctx.destination);
+                    noise.start(now);
+                    noise.stop(now + 0.12);
+                }
+            } else if (inst === 'harmonium') {
+                // Reedy bellows organ with subtle vibrato
+                const gain = ctx.createGain();
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.22, now + 0.08);
+                gain.gain.setValueAtTime(0.2, now + durationSec * 0.7);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + durationSec + 0.25);
+
+                const filter = ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1600, now);
+
+                const osc1 = ctx.createOscillator();
+                const osc2 = ctx.createOscillator();
+                osc1.type = 'sawtooth';
+                osc2.type = 'square';
+                osc1.frequency.setValueAtTime(freq, now);
+                osc2.frequency.setValueAtTime(freq * 1.005, now); // Slight detune
+
+                const lfo = ctx.createOscillator();
+                const lfoGain = ctx.createGain();
+                lfo.frequency.setValueAtTime(5.2, now);
+                lfoGain.gain.setValueAtTime(freq * 0.012, now);
+                lfo.connect(lfoGain);
+                lfoGain.connect(osc1.frequency);
+                lfoGain.connect(osc2.frequency);
+
+                osc1.connect(filter);
+                osc2.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                osc1.start(now);
+                osc2.start(now);
+                lfo.start(now);
+                osc1.stop(now + durationSec + 0.3);
+                osc2.stop(now + durationSec + 0.3);
+                lfo.stop(now + durationSec + 0.3);
+            } else if (inst === 'asteroids') {
+                // Retro sci-fi FM warble blip
+                const carrier = ctx.createOscillator();
+                const mod = ctx.createOscillator();
+                const modGain = ctx.createGain();
+                const gain = ctx.createGain();
+
+                carrier.type = 'square';
+                carrier.frequency.setValueAtTime(freq, now);
+                carrier.frequency.exponentialRampToValueAtTime(freq * 0.55, now + 0.35);
+
+                mod.type = 'sine';
+                mod.frequency.setValueAtTime(18, now);
+                modGain.gain.setValueAtTime(freq * 0.25, now);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.24, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+                mod.connect(modGain);
+                modGain.connect(carrier.frequency);
+                carrier.connect(gain);
+                gain.connect(ctx.destination);
+                carrier.start(now);
+                mod.start(now);
+                carrier.stop(now + 0.45);
+                mod.stop(now + 0.45);
+            } else if (inst === 'laser') {
+                // High-energy downward pitch sweep zap
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(Math.min(freq * 4, 4200), now);
+                osc.frequency.exponentialRampToValueAtTime(Math.max(freq * 0.25, 65), now + 0.22);
+
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            }
+        }
+
+        function playMetronomeClick() {
+            const ctx = ensureAudio();
+            const now = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(1100, now);
+            g.gain.setValueAtTime(0.18, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now);
+            osc.stop(now + 0.05);
+        }
+
+        /* =========================================================
+           NOTATION, COLOR & NOTE RANGE HELPERS
+           ========================================================= */
+        const STD_TO_QU = { A: 'Q', B: 'W', C: 'E', D: 'R', E: 'T', F: 'Y', G: 'U' };
+        const QU_TO_STD = { Q: 'A', W: 'B', E: 'C', R: 'D', T: 'E', Y: 'F', U: 'G' };
+
+        const WHITE_LETTERS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+        const WHITE_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+
+        // Black keys that appear immediately to the RIGHT of C, D, F, G, A
+        const BLACK_AFTER = {
+            C: { semitoneOffset: 1, std: 'C# / Db', qu: 'E# / Rb' },
+            D: { semitoneOffset: 1, std: 'D# / Eb', qu: 'R# / Tb' },
+            F: { semitoneOffset: 1, std: 'F# / Gb', qu: 'Y# / Ub' },
+            G: { semitoneOffset: 1, std: 'G# / Ab', qu: 'U# / Qb' },
+            A: { semitoneOffset: 1, std: 'A# / Bb', qu: 'Q# / Wb' }
+        };
+
+        // Base MIDI range before transpose: C-1 (0) to C8 (108)
+        // With transpose -12: C-2 (-12) to C7 (96)
+        // With transpose +12: C0 (12) to C9 (120)
+        const BASE_MIN_OCTAVE = -1;
+        const BASE_MAX_OCTAVE = 8;
+
+        const state = {
+            notation: 'standard',   // 'standard' | 'qwerty'
+            instrument: 'piano',
+            theme: '3d',
+            defaultOctave: 5,
+            miniOctave: 5,
+            transpose: 0,           // -12 to +12
+            tempo: 120,             // 40 to 240 BPM
+            noteGapMs: 350,         // 50ms to 1200ms gap between combo notes
+            visibleCount: 7,        // default 7 white keys
+            startIndex: 0,          // index into current whiteKeys list
+            metroOn: false,
+            metroTimer: null,
+            comboTimers: [],
+            easyMode: false,        // Full QWERTY/number/symbol Easy Mode mapping
+            isRecording: false,
+            recordStartTime: 0,
+            recordedNotes: []       // { midi, label, timeOffset }
+        };
+
+        // Easy Mode exact key-to-note mappings (base MIDI before transpose)
+        const EASY_MODE_MAP = {
+            // White keys: Q-P, A-L, Z-M => C+4 to G+7
+            'q': { note: 'C', oct: 4, midi: 60 },
+            'w': { note: 'D', oct: 4, midi: 62 },
+            'e': { note: 'E', oct: 4, midi: 64 },
+            'r': { note: 'F', oct: 4, midi: 65 },
+            't': { note: 'G', oct: 4, midi: 67 },
+            'y': { note: 'A', oct: 4, midi: 69 },
+            'u': { note: 'B', oct: 4, midi: 71 },
+            'i': { note: 'C', oct: 5, midi: 72 },
+            'o': { note: 'D', oct: 5, midi: 74 },
+            'p': { note: 'E', oct: 5, midi: 76 },
+            'a': { note: 'F', oct: 5, midi: 77 },
+            's': { note: 'G', oct: 5, midi: 79 },
+            'd': { note: 'A', oct: 5, midi: 81 },
+            'f': { note: 'B', oct: 5, midi: 83 },
+            'g': { note: 'C', oct: 6, midi: 84 },
+            'h': { note: 'D', oct: 6, midi: 86 },
+            'j': { note: 'E', oct: 6, midi: 88 },
+            'k': { note: 'F', oct: 6, midi: 89 },
+            'l': { note: 'G', oct: 6, midi: 91 },
+            'z': { note: 'A', oct: 6, midi: 93 },
+            'x': { note: 'B', oct: 6, midi: 95 },
+            'c': { note: 'C', oct: 7, midi: 96 },
+            'v': { note: 'D', oct: 7, midi: 98 },
+            'b': { note: 'E', oct: 7, midi: 100 },
+            'n': { note: 'F', oct: 7, midi: 101 },
+            'm': { note: 'G', oct: 7, midi: 103 },
+
+            // Black keys: 1-0 => C#+4 to A#+5
+            '1': { note: 'C#', oct: 4, midi: 61 },
+            '2': { note: 'D#', oct: 4, midi: 63 },
+            '3': { note: 'F#', oct: 4, midi: 66 },
+            '4': { note: 'G#', oct: 4, midi: 68 },
+            '5': { note: 'A#', oct: 4, midi: 70 },
+            '6': { note: 'C#', oct: 5, midi: 73 },
+            '7': { note: 'D#', oct: 5, midi: 75 },
+            '8': { note: 'F#', oct: 5, midi: 78 },
+            '9': { note: 'G#', oct: 5, midi: 80 },
+            '0': { note: 'A#', oct: 5, midi: 82 },
+
+            // Black keys: symbols => C#+6 to G#+7
+            '.': { note: 'C#', oct: 6, midi: 85 },
+            '/': { note: 'D#', oct: 6, midi: 87 },
+            ';': { note: 'F#', oct: 6, midi: 90 },
+            "'": { note: 'G#', oct: 6, midi: 92 },
+            '[': { note: 'A#', oct: 6, midi: 94 },
+            ']': { note: 'C#', oct: 7, midi: 97 },
+            '\\': { note: 'D#', oct: 7, midi: 99 },
+            '-': { note: 'F#', oct: 7, midi: 102 },
+            '=': { note: 'G#', oct: 7, midi: 104 }
+        };
+
+        function formatLetter(stdLetter) {
+            return state.notation === 'qwerty' ? (STD_TO_QU[stdLetter] || stdLetter) : stdLetter;
+        }
+
+        function lerpColor(hexA, hexB, t) {
+            t = Math.max(0, Math.min(1, t));
+            const a = parseInt(hexA.slice(1), 16);
+            const b = parseInt(hexB.slice(1), 16);
+            const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+            const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+            const r = Math.round(ar + (br - ar) * t);
+            const g = Math.round(ag + (bg - ag) * t);
+            const bl = Math.round(ab + (bb - ab) * t);
+            return `rgb(${r}, ${g}, ${bl})`;
+        }
+
+        // Exact pitch-based label coloring requested by user
+        function getPitchLabelColor(midi) {
+            // C-2 (midi -12) to C2 (midi 36): Black (#000000) to Dark Red (#8b0000)
+            if (midi <= 36) {
+                const t = (midi - (-12)) / (36 - (-12));
+                return lerpColor('#000000', '#8b0000', t);
+            }
+            // D2 (midi 38) to C6 (midi 84): Orange (#ff7b00) to Blue (#0066ff)
+            if (midi <= 84) {
+                const t = (midi - 38) / (84 - 38);
+                return lerpColor('#ff7b00', '#0066ff', t);
+            }
+            // D6 (midi 86) to C9 (midi 120): Light Blue (#7dd3fc) to Light Pink (#f9a8d4)
+            const t = (midi - 86) / (120 - 86);
+            return lerpColor('#7dd3fc', '#f9a8d4', t);
+        }
+
+        function buildWhiteKeysList() {
+            const octaveShift = state.transpose / 12; // exact octave shift for range labels
+            const minMidi = (BASE_MIN_OCTAVE + 1) * 12 + state.transpose;
+            const maxMidi = (BASE_MAX_OCTAVE + 1) * 12 + state.transpose;
+            const keys = [];
+
+            for (let oct = -2; oct <= 9; oct++) {
+                for (let i = 0; i < WHITE_LETTERS.length; i++) {
+                    const letter = WHITE_LETTERS[i];
+                    const midi = (oct + 1) * 12 + WHITE_SEMITONES[i];
+                    if (midi >= minMidi && midi <= maxMidi) {
+                        keys.push({
+                            letter,
+                            octave: oct,
+                            midi,
+                            label: `${formatLetter(letter)}${oct}`,
+                            stdLabel: `${letter}${oct}`
+                        });
+                    }
+                }
+            }
+            return keys;
+        }
+
+        function findDefaultStartIndex(keys) {
+            // Default view: A5, B5, C6, D6, E6, F6, G6
+            const idx = keys.findIndex(k => k.letter === 'A' && k.octave === 5);
+            if (idx !== -1) return idx;
+            return Math.max(0, Math.floor(keys.length / 2) - Math.floor(state.visibleCount / 2));
+        }
+
+        /* =========================================================
+           RENDERING PIANO
+           ========================================================= */
+        const pianoBed = document.getElementById('pianoBed');
+        const nowPlayingEl = document.getElementById('nowPlaying');
+        const visibleCountLabel = document.getElementById('visibleCountLabel');
+        const superLeftBtn = document.getElementById('superLeftBtn');
+        const leftBtn = document.getElementById('leftBtn');
+        const rightBtn = document.getElementById('rightBtn');
+        const superRightBtn = document.getElementById('superRightBtn');
+
+        let currentKeys = [];
+
+        function renderPiano() {
+            currentKeys = buildWhiteKeysList();
+            const maxStart = Math.max(0, currentKeys.length - state.visibleCount);
+            state.startIndex = Math.max(0, Math.min(state.startIndex, maxStart));
+
+            const visible = currentKeys.slice(state.startIndex, state.startIndex + state.visibleCount);
+            pianoBed.innerHTML = '';
+
+            // Update nav button disabled states
+            superLeftBtn.disabled = state.startIndex === 0;
+            leftBtn.disabled = state.startIndex === 0;
+            rightBtn.disabled = state.startIndex >= maxStart;
+            superRightBtn.disabled = state.startIndex >= maxStart;
+            visibleCountLabel.textContent = `${state.visibleCount} Keys`;
+
+            const n = visible.length;
+            const whiteWidthPct = 100 / n;
+
+            // Create White Keys
+            visible.forEach((k, idx) => {
+                const keyEl = document.createElement('div');
+                keyEl.className = 'white-key';
+                keyEl.dataset.midi = k.midi;
+                keyEl.dataset.label = `${formatLetter(k.letter)}${k.octave}`;
+
+                const color = getPitchLabelColor(k.midi);
+                const mainLabel = document.createElement('div');
+                mainLabel.className = 'white-key-label';
+                mainLabel.style.color = color;
+                mainLabel.textContent = `${formatLetter(k.letter)}${k.octave}`;
+
+                keyEl.appendChild(mainLabel);
+
+                if (state.notation === 'qwerty') {
+                    const sub = document.createElement('div');
+                    sub.className = 'white-key-sub';
+                    sub.style.color = color;
+                    sub.textContent = `(${k.letter}${k.octave})`;
+                    keyEl.appendChild(sub);
+                }
+
+                const trigger = (e) => {
+                    e.preventDefault();
+                    triggerNoteEl(keyEl, k.midi, `${formatLetter(k.letter)}${k.octave}`);
+                };
+                keyEl.addEventListener('pointerdown', trigger);
+
+                pianoBed.appendChild(keyEl);
+
+                // Create Black Key if applicable and not overflowing right edge
+                const blackInfo = BLACK_AFTER[k.letter];
+                if (blackInfo && idx < n - 1) {
+                    const bMidi = k.midi + blackInfo.semitoneOffset;
+                    const bLabel = state.notation === 'qwerty' ? blackInfo.qu : blackInfo.std;
+                    const bEl = document.createElement('div');
+                    bEl.className = 'black-key';
+                    bEl.dataset.midi = bMidi;
+                    bEl.dataset.label = bLabel;
+
+                    const bWidthPct = whiteWidthPct * 0.62;
+                    const leftPct = (idx + 1) * whiteWidthPct - (bWidthPct / 2);
+                    bEl.style.width = `${bWidthPct}%`;
+                    bEl.style.left = `${leftPct}%`;
+
+                    const lbl = document.createElement('div');
+                    lbl.className = 'black-key-label';
+                    lbl.textContent = bLabel;
+                    bEl.appendChild(lbl);
+
+                    bEl.addEventListener('pointerdown', (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        triggerNoteEl(bEl, bMidi, `${bLabel} (${k.octave})`);
+                    });
+
+                    pianoBed.appendChild(bEl);
+                }
+            });
+        }
+
+        function triggerNoteEl(el, midi, displayLabel) {
+            playSound(midi);
+            nowPlayingEl.textContent = displayLabel;
+            if (el) {
+                el.classList.add('active');
+                setTimeout(() => el.classList.remove('active'), 180);
+            }
+            recordNoteIfActive(midi, displayLabel);
+        }
+
+        function flashKeyByMidi(midi, displayLabel) {
+            const el = pianoBed.querySelector(`[data-midi="${midi}"]`);
+            if (el) {
+                el.classList.add('active');
+                setTimeout(() => el.classList.remove('active'), 220);
+            }
+            nowPlayingEl.textContent = displayLabel;
+        }
+
+        /* =========================================================
+           RECORDING & KEY-TO-TEXT HELPERS
+           ========================================================= */
+        function appendTokenToCombo(token) {
+            const cur = comboInput.value.trim();
+            comboInput.value = cur ? (cur.endsWith(',') ? `${cur} ${token}, ` : `${cur}, ${token}, `) : `${token}, `;
+            comboInput.scrollLeft = comboInput.scrollWidth;
+        }
+
+        function formatMidiToToken(midi) {
+            const semitone = ((midi % 12) + 12) % 12;
+            const octave = Math.floor(midi / 12) - 1;
+            const names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+            const stdNote = names[semitone];
+            const base = stdNote[0];
+            const acc = stdNote.slice(1);
+            const sign = octave >= 0 ? '+' : '';
+            return `${formatLetter(base)}${acc}${sign}${octave}`;
+        }
+
+        function recordNoteIfActive(midi, displayLabel) {
+            if (!state.isRecording) return;
+            const offset = performance.now() - state.recordStartTime;
+            state.recordedNotes.push({ midi, label: displayLabel, timeOffset: offset });
+            appendTokenToCombo(formatMidiToToken(midi));
+        }
+
+        /* =========================================================
+           COMBO / COMMAND PLAYER (e.g. E+6, G+6, C+6, D+6, E+6)
+           ========================================================= */
+        const comboInput = document.getElementById('comboInput');
+        const statusMsg = document.getElementById('statusMsg');
+
+        function parseTokenToMidi(token) {
+            const clean = token.trim();
+            if (!clean) return null;
+            // Match Letter, optional sharp/flat (# or b), optional +/- octave
+            const m = clean.match(/^([A-Za-z])([#b]?)(?:([+-]?\d+))?$/);
+            if (!m) return null;
+
+            let letter = m[1].toUpperCase();
+            // CRITICAL BUG FIX:
+            // Only map Q-U -> A-G when the active notation mode is 'qwerty'!
+            // In 'standard' (A-G) mode, E MUST stay E (never mapped to C).
+            if (state.notation === 'qwerty') {
+                if (!QU_TO_STD[letter]) return null;
+                letter = QU_TO_STD[letter];
+            } else {
+                if (!WHITE_LETTERS.includes(letter)) return null;
+            }
+
+            const accidental = m[2] || '';
+            const oct = m[3] !== undefined ? parseInt(m[3], 10) : state.defaultOctave;
+
+            const idx = WHITE_LETTERS.indexOf(letter);
+            if (idx === -1) return null;
+
+            let midi = (oct + 1) * 12 + WHITE_SEMITONES[idx];
+            if (accidental === '#') midi += 1;
+            if (accidental === 'b') midi -= 1;
+            return { midi, label: `${formatLetter(letter)}${accidental}${oct}` };
+        }
+
+        function stopCombo() {
+            state.comboTimers.forEach(t => clearTimeout(t));
+            state.comboTimers = [];
+            statusMsg.textContent = '';
+        }
+
+        function playCombo() {
+            stopCombo();
+            const raw = comboInput.value.trim();
+            if (!raw) {
+                statusMsg.textContent = 'Enter notes like E+6, G+6, C+6, D+6, E+6 or click the Mini KB!';
+                return;
+            }
+            const tokens = raw.split(/[\s,]+/).filter(Boolean);
+            const gapMs = state.noteGapMs;
+            let playedCount = 0;
+
+            tokens.forEach((tok, i) => {
+                const parsed = parseTokenToMidi(tok);
+                if (!parsed) return;
+                playedCount++;
+                const timer = setTimeout(() => {
+                    const effectiveMidi = parsed.midi + state.transpose;
+                    playSound(effectiveMidi, Math.max(0.25, (gapMs / 1000) * 0.95));
+                    flashKeyByMidi(effectiveMidi, parsed.label);
+                }, (playedCount - 1) * gapMs);
+                state.comboTimers.push(timer);
+            });
+
+            if (playedCount === 0) {
+                statusMsg.textContent = state.notation === 'qwerty'
+                    ? 'No valid Q–U notes recognized. Example: T+6, U+6, E+6'
+                    : 'No valid A–G notes recognized. Example: E+6, G+6, C+6';
+            } else {
+                statusMsg.textContent = `Playing ${playedCount} note(s) (${gapMs} ms gap)...`;
+            }
+        }
+
+        /* =========================================================
+           MINI KEYBOARD (KEY-TO-TEXT CONVERTER)
+           ========================================================= */
+        const miniKeyboardEl = document.getElementById('miniKeyboard');
+        const miniOctLabel = document.getElementById('miniOctLabel');
+
+        function renderMiniKeyboard() {
+            miniKeyboardEl.innerHTML = '';
+            miniOctLabel.textContent = `${state.miniOctave}`;
+            const n = WHITE_LETTERS.length;
+            const whitePct = 100 / n;
+
+            WHITE_LETTERS.forEach((letter, idx) => {
+                const midi = (state.miniOctave + 1) * 12 + WHITE_SEMITONES[idx];
+                const sign = state.miniOctave >= 0 ? '+' : '';
+                const disp = formatLetter(letter);
+                const token = `${disp}${sign}${state.miniOctave}`;
+
+                const wKey = document.createElement('div');
+                wKey.className = 'mini-white';
+                wKey.textContent = disp;
+                wKey.title = `Add ${token}`;
+                wKey.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    playSound(midi + state.transpose, 0.45);
+                    flashKeyByMidi(midi + state.transpose, `${disp}${state.miniOctave}`);
+                    appendTokenToCombo(token);
+                    wKey.classList.add('active');
+                    setTimeout(() => wKey.classList.remove('active'), 140);
+                });
+                miniKeyboardEl.appendChild(wKey);
+
+                const blackInfo = BLACK_AFTER[letter];
+                if (blackInfo && idx < n - 1) {
+                    const bMidi = midi + blackInfo.semitoneOffset;
+                    const bToken = `${disp}#${sign}${state.miniOctave}`;
+                    const bKey = document.createElement('div');
+                    bKey.className = 'mini-black';
+                    const bw = whitePct * 0.62;
+                    bKey.style.width = `${bw}%`;
+                    bKey.style.left = `${(idx + 1) * whitePct - bw / 2}%`;
+                    bKey.textContent = `${disp}#`;
+                    bKey.title = `Add ${bToken}`;
+                    bKey.addEventListener('pointerdown', (e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        playSound(bMidi + state.transpose, 0.45);
+                        flashKeyByMidi(bMidi + state.transpose, `${disp}#${state.miniOctave}`);
+                        appendTokenToCombo(bToken);
+                        bKey.classList.add('active');
+                        setTimeout(() => bKey.classList.remove('active'), 140);
+                    });
+                    miniKeyboardEl.appendChild(bKey);
+                }
+            });
+        }
+
+        /* =========================================================
+           CONTROLS & EVENT LISTENERS
+           ========================================================= */
+        document.getElementById('notationSelect').addEventListener('change', (e) => {
+            state.notation = e.target.value;
+            if (!state.easyMode) {
+                document.getElementById('hintKeys').textContent = state.notation === 'qwerty' ? 'Q–U' : 'A–G';
+            }
+            renderPiano();
+            renderMiniKeyboard();
+        });
+
+        // Instrument / Sound selector (Guitar, Drums, Harmonium, Space Asteroids, LaserLight, Piano)
+        document.getElementById('instrumentSelect').addEventListener('change', (e) => {
+            state.instrument = e.target.value;
+            statusMsg.textContent = `Instrument switched to ${e.target.options[e.target.selectedIndex].text}`;
+        });
+
+        // Look Theme selector
+        document.getElementById('themeSelect').addEventListener('change', (e) => {
+            state.theme = e.target.value;
+            document.body.className = `theme-${state.theme} flex flex-col items-center justify-start p-3 sm:p-5`;
+        });
+
+        // Default Octave slider
+        const defaultOctaveInput = document.getElementById('defaultOctave');
+        const octaveDisplay = document.getElementById('octaveDisplay');
+        defaultOctaveInput.addEventListener('input', (e) => {
+            state.defaultOctave = parseInt(e.target.value, 10);
+            octaveDisplay.textContent = state.defaultOctave >= 0 ? `+${state.defaultOctave}` : `${state.defaultOctave}`;
+        });
+
+        // Transpose slider & Reset button
+        const transposeRange = document.getElementById('transposeRange');
+        const transposeDisplay = document.getElementById('transposeDisplay');
+        function updateTranspose(val) {
+            state.transpose = parseInt(val, 10);
+            transposeRange.value = state.transpose;
+            transposeDisplay.textContent = state.transpose === 0 ? '0 Auto' : (state.transpose > 0 ? `+${state.transpose}` : `${state.transpose}`);
+            renderPiano();
+        }
+        transposeRange.addEventListener('input', (e) => updateTranspose(e.target.value));
+        document.getElementById('transposeReset').addEventListener('click', () => updateTranspose(0));
+
+        // Tempo slider & Metronome toggle
+        const tempoRange = document.getElementById('tempoRange');
+        const tempoDisplay = document.getElementById('tempoDisplay');
+        const metroToggle = document.getElementById('metroToggle');
+        const metroDot = document.getElementById('metroDot');
+
+        function restartMetronome() {
+            if (state.metroTimer) {
+                clearInterval(state.metroTimer);
+                state.metroTimer = null;
+            }
+            if (!state.metroOn) return;
+            const intervalMs = Math.max(200, Math.round(60000 / state.tempo));
+            const tick = () => {
+                playMetronomeClick();
+                metroDot.classList.add('beat');
+                setTimeout(() => metroDot.classList.remove('beat'), 120);
+            };
+            tick();
+            state.metroTimer = setInterval(tick, intervalMs);
+        }
+
+        tempoRange.addEventListener('input', (e) => {
+            state.tempo = parseInt(e.target.value, 10);
+            tempoDisplay.textContent = `${state.tempo} BPM`;
+            if (state.metroOn) restartMetronome();
+        });
+
+        metroToggle.addEventListener('click', () => {
+            state.metroOn = !state.metroOn;
+            metroToggle.classList.toggle('bg-sky-500', state.metroOn);
+            metroToggle.classList.toggle('text-slate-950', state.metroOn);
+            metroToggle.classList.toggle('bg-slate-700', !state.metroOn);
+            metroToggle.textContent = state.metroOn ? 'Stop' : 'Beat';
+            restartMetronome();
+        });
+
+        // Note Gap slider
+        const noteGapRange = document.getElementById('noteGapRange');
+        const noteGapDisplay = document.getElementById('noteGapDisplay');
+        noteGapRange.addEventListener('input', (e) => {
+            state.noteGapMs = parseInt(e.target.value, 10);
+            noteGapDisplay.textContent = `${state.noteGapMs} ms`;
+        });
+
+        // Song Recorder controls
+        const recordBtn = document.getElementById('recordBtn');
+        const stopRecordBtn = document.getElementById('stopRecordBtn');
+        const playRecordBtn = document.getElementById('playRecordBtn');
+        const recBadge = document.getElementById('recBadge');
+
+        recordBtn.addEventListener('click', () => {
+            state.isRecording = true;
+            state.recordStartTime = performance.now();
+            state.recordedNotes = [];
+            recordBtn.disabled = true;
+            stopRecordBtn.disabled = false;
+            playRecordBtn.disabled = true;
+            recBadge.classList.remove('hidden');
+            statusMsg.textContent = 'Recording started! Play keys to capture your song.';
+        });
+
+        stopRecordBtn.addEventListener('click', () => {
+            state.isRecording = false;
+            recordBtn.disabled = false;
+            stopRecordBtn.disabled = true;
+            playRecordBtn.disabled = state.recordedNotes.length === 0;
+            recBadge.classList.add('hidden');
+            statusMsg.textContent = `Recording stopped (${state.recordedNotes.length} notes captured).`;
+        });
+
+        playRecordBtn.addEventListener('click', () => {
+            if (state.recordedNotes.length === 0) return;
+            stopCombo();
+            statusMsg.textContent = `Playing recorded song (${state.recordedNotes.length} notes)...`;
+            state.recordedNotes.forEach((n) => {
+                const t = setTimeout(() => {
+                    playSound(n.midi, 0.5);
+                    flashKeyByMidi(n.midi, n.label);
+                }, n.timeOffset);
+                state.comboTimers.push(t);
+            });
+        });
+
+        // Mini Keyboard Octave & Combo Back/Clear controls
+        document.getElementById('miniOctDown').addEventListener('click', () => {
+            state.miniOctave = Math.max(-2, state.miniOctave - 1);
+            renderMiniKeyboard();
+        });
+        document.getElementById('miniOctUp').addEventListener('click', () => {
+            state.miniOctave = Math.min(9, state.miniOctave + 1);
+            renderMiniKeyboard();
+        });
+        document.getElementById('comboBackspaceBtn').addEventListener('click', () => {
+            const parts = comboInput.value.split(',').map(s => s.trim()).filter(Boolean);
+            parts.pop();
+            comboInput.value = parts.length ? `${parts.join(', ')}, ` : '';
+        });
+        document.getElementById('comboClearBtn').addEventListener('click', () => {
+            comboInput.value = '';
+            statusMsg.textContent = '';
+        });
+
+        // Easy Mode Toggle Switch
+        const easyModeToggle = document.getElementById('easyModeToggle');
+        const easyModeKnob = document.getElementById('easyModeKnob');
+        const easyModeStatus = document.getElementById('easyModeStatus');
+        easyModeToggle.addEventListener('click', () => {
+            state.easyMode = !state.easyMode;
+            easyModeToggle.setAttribute('aria-checked', String(state.easyMode));
+            if (state.easyMode) {
+                easyModeToggle.classList.remove('bg-slate-700');
+                easyModeToggle.classList.add('bg-emerald-500');
+                easyModeKnob.classList.remove('translate-x-1');
+                easyModeKnob.classList.add('translate-x-6');
+                easyModeStatus.textContent = 'On';
+                easyModeStatus.classList.remove('text-slate-400');
+                easyModeStatus.classList.add('text-emerald-400');
+                document.getElementById('hintKeys').textContent = 'Q–M, 1–0 & symbols (Easy Mode: C4–G7)';
+                statusMsg.textContent = 'Easy Mode ON: Q–M = C4–G7, 1–0 = C#4–A#5, . / ; \' [ ] \\ - = = C#6–G#7';
+            } else {
+                easyModeToggle.classList.add('bg-slate-700');
+                easyModeToggle.classList.remove('bg-emerald-500');
+                easyModeKnob.classList.add('translate-x-1');
+                easyModeKnob.classList.remove('translate-x-6');
+                easyModeStatus.textContent = 'Off';
+                easyModeStatus.classList.add('text-slate-400');
+                easyModeStatus.classList.remove('text-emerald-400');
+                document.getElementById('hintKeys').textContent = state.notation === 'qwerty' ? 'Q–U' : 'A–G';
+                statusMsg.textContent = 'Easy Mode OFF';
+            }
+        });
+
+        document.getElementById('playComboBtn').addEventListener('click', playCombo);
+        document.getElementById('stopComboBtn').addEventListener('click', stopCombo);
+        comboInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') playCombo();
+        });
+
+        // Expand / Shrink visible keys
+        document.getElementById('expandBtn').addEventListener('click', () => {
+            state.visibleCount = Math.min(28, state.visibleCount + 1);
+            renderPiano();
+        });
+        document.getElementById('shrinkBtn').addEventListener('click', () => {
+            state.visibleCount = Math.max(3, state.visibleCount - 1);
+            renderPiano();
+        });
+
+        // 4 Navigation Arrows
+        superLeftBtn.addEventListener('click', () => {
+            state.startIndex = 0;
+            renderPiano();
+        });
+        leftBtn.addEventListener('click', () => {
+            state.startIndex = Math.max(0, state.startIndex - 1);
+            renderPiano();
+        });
+        rightBtn.addEventListener('click', () => {
+            state.startIndex = state.startIndex + 1;
+            renderPiano();
+        });
+        superRightBtn.addEventListener('click', () => {
+            state.startIndex = Math.max(0, currentKeys.length - state.visibleCount);
+            renderPiano();
+        });
+
+        // Computer Keyboard Input Support
+        document.addEventListener('keydown', (e) => {
+            if (document.activeElement === comboInput) return;
+            if (e.repeat) return;
+
+            // Easy Mode: Full 3.5-octave keyboard mapping
+            if (state.easyMode) {
+                const key = e.key.toLowerCase();
+                const mapped = EASY_MODE_MAP[key];
+                if (mapped) {
+                    if (key === '/' || key === "'") e.preventDefault();
+                    const midi = mapped.midi + state.transpose;
+                    const base = mapped.note[0];
+                    const acc = mapped.note.slice(1);
+                    const displayLbl = `${formatLetter(base)}${acc}${mapped.oct}`;
+                    playSound(midi);
+                    flashKeyByMidi(midi, displayLbl);
+                    recordNoteIfActive(midi, displayLbl);
+                    return;
+                }
+            }
+
+            const ch = e.key.toUpperCase();
+            let stdLetter = null;
+            if (state.notation === 'qwerty' && QU_TO_STD[ch]) {
+                stdLetter = QU_TO_STD[ch];
+            } else if (state.notation === 'standard' && WHITE_LETTERS.includes(ch)) {
+                stdLetter = ch;
+            }
+            if (stdLetter) {
+                const idx = WHITE_LETTERS.indexOf(stdLetter);
+                const midi = (state.defaultOctave + 1) * 12 + WHITE_SEMITONES[idx] + state.transpose;
+                const displayLbl = `${formatLetter(stdLetter)}${state.defaultOctave}`;
+                playSound(midi);
+                flashKeyByMidi(midi, displayLbl);
+                recordNoteIfActive(midi, displayLbl);
+            }
+        });
+
+        // Populate Glitter particles
+        const glitterOverlay = document.getElementById('glitterOverlay');
+        for (let i = 0; i < 48; i++) {
+            const sp = document.createElement('div');
+            sp.className = 'sparkle';
+            sp.style.left = `${Math.random() * 100}%`;
+            sp.style.top = `${Math.random() * 100}%`;
+            sp.style.animationDelay = `${Math.random() * 3}s`;
+            sp.style.animationDuration = `${1.8 + Math.random() * 2.2}s`;
+            glitterOverlay.appendChild(sp);
+        }
+
+        // Initial render centered on A5, B5, C6, D6, E6, F6, G6
+        currentKeys = buildWhiteKeysList();
+        state.startIndex = findDefaultStartIndex(currentKeys);
+        renderPiano();
+        renderMiniKeyboard();
+    </script>
+</body>
+</html>
